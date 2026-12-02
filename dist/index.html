@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6LjjODUs/Fv6iYZMKqIiknwsG43ma43TpvDwYV3+xII=' 'sha256-V81Mp2lCVoyrRVpDh3mMj8Y6/iopW02VcHE++q9Q+x4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6b4a">
+<link rel="icon" type="image/png" href="/recipe-scale/icon-192.png">
+<link rel="apple-touch-icon" href="/recipe-scale/apple-touch-icon.png">
+<link rel="manifest" href="/recipe-scale/manifest.webmanifest">
+<link rel="stylesheet" href="/recipe-scale/style.css">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('recipescale:theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>份量換算｜食譜貼上來，人數一改全部換好（支援台斤、兩、大匙）</title>
+<meta name="description" content="貼上食譜，輸入想煮幾人份，每樣食材自動換算，還能換成公制或台斤、兩。免註冊、免下載、資料不上傳，離線也能用。">
+<link rel="canonical" href="https://weeklyship-ai.github.io/recipe-scale/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="份量換算｜食譜貼上來，人數一改全部換好">
+<meta property="og:description" content="貼上食譜，輸入人數，每樣食材自動換算。支援台斤、兩、大匙、杯。免註冊、資料不上傳。">
+<meta property="og:url" content="https://weeklyship-ai.github.io/recipe-scale/">
+<meta property="og:image" content="https://weeklyship-ai.github.io/recipe-scale/og.png">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="份量換算｜食譜貼上來，人數一改全部換好">
+<meta name="twitter:description" content="貼上食譜，輸入人數，每樣食材自動換算。免註冊、資料不上傳。">
+<meta name="twitter:image" content="https://weeklyship-ai.github.io/recipe-scale/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"份量換算","url":"https://weeklyship-ai.github.io/recipe-scale/","applicationCategory":"LifestyleApplication","operatingSystem":"Any","inLanguage":"zh-TW","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"description":"貼上食譜，輸入想煮的人數，自動換算每樣食材的份量。"}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="nav" id="nav">
+  <div class="container nav-in">
+    <a class="brand" href="/recipe-scale/"><img src="/recipe-scale/icon-192.png" alt="" width="30" height="30">份量換算 <small>食譜縮放</small></a>
+    <nav class="nav-links" aria-label="主選單">
+      <a href="/recipe-scale/#features">功能</a>
+      <a href="/recipe-scale/#units">支援單位</a>
+      <a href="/recipe-scale/#faq">常見問題</a>
+    </nav>
+    <a class="btn primary sm" href="/recipe-scale/app/">開始換算</a>
+  </div>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="container hero-in">
+    <div>
+      <h1>食譜貼上來，<br>人數一改<br>全部換好</h1>
+      <p class="lead">原食譜 2 人份，今天要煮 5 個人？把食材貼進來，每一行自動乘好，連「半斤」「1又1/2杯」「兩顆」都看得懂。</p>
+      <div class="cta">
+        <a class="btn primary" href="/recipe-scale/app/">開始換算食譜</a>
+        <a class="btn" href="#features">看看有哪些功能</a>
+      </div>
+      <ul class="trust">
+        <li>免註冊、免下載</li>
+        <li>食譜不離開你的裝置</li>
+        <li>離線也能用</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <span class="badge b1" aria-hidden="true">貼上就能算</span>
+      <div class="rcard">
+        <div class="rcard-top"><b>蒜香奶油雞腿排</b><span>原食譜 2 人份</span></div>
+        <ul class="ing" id="demoList" aria-live="polite"></ul>
+        <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="scale" role="group" aria-label="試試看：選一個倍率" id="demoScale">
+            <button type="button" data-f="0.5" aria-pressed="false">½倍</button>
+            <button type="button" data-f="1" aria-pressed="true">1倍</button>
+            <button type="button" data-f="2" aria-pressed="false">2倍</button>
+            <button type="button" data-f="3" aria-pressed="false">3倍</button>
+          </div>
+          <span class="stamp" id="demoStamp" aria-hidden="true">×1</span>
+        </div>
+      </div>
+      <span class="badge b2" aria-hidden="true">台斤、兩、大匙都懂</span>
+    </div>
+  </div>
+</section>
+
+<section class="sec container rv" id="why">
+  <h2>改食譜份量，最麻煩的是這些</h2>
+  <p class="sub">不是不會乘，是一行一行心算太容易出錯。</p>
+  <div class="pains">
+    <div class="pain"><span class="n">1又1/2 × 3</span><h3>分數怎麼乘</h3><p>½ 杯乘 3 倍是 1½ 杯，⅓ 小匙乘 2 倍呢？這裡會幫你換成量匙量得出來的份量。</p></div>
+    <div class="pain"><span class="n">半斤 = ?g</span><h3>斤兩對不上</h3><p>長輩給的食譜用台斤、兩，網路食譜用公克。一鍵切換，不用再查換算表。</p></div>
+    <div class="pain"><span class="n">蛋 ×1.5</span><h3>不能切的食材</h3><p>雞蛋、蒜瓣放大後常出現零頭。這裡以半個為單位，並標示「約」，由你決定怎麼處理。</p></div>
+  </div>
+</section>
+
+<section class="sec container rv" id="features">
+  <h2>特色</h2>
+  <p class="sub" style="margin-bottom:12px">專心把份量算對，其他都不打擾你煮飯。</p>
+  <div class="feat">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8M9 4v3M15 4v3M6 7h12l-1 13H7L6 7z"/></svg><section><h3>直接貼上就能算</h3><p>從網頁、LINE、筆記複製食材清單貼進來，每行格式不用整理，看得懂的數量就會縮放。</p></section></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><section><h3>人數、倍率、手邊食材</h3><p>改人數、點 ½倍／2倍，或輸入「我只有 450g 雞腿肉」，自動反推其他食材。</p></section></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M4 7l3-3M4 7l3 3M20 17H7M20 17l-3-3M20 17l-3 3"/></svg><section><h3>公制、台制隨時切換</h3><p>公克、公斤、毫升，或台斤、兩。杯可以選 240 ml 量杯或 180 ml 量米杯。</p></section></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><section><h3>採買與料理清單</h3><p>每行可勾選，備料時一樣一樣打勾。可以複製成文字、列印，或產生分享連結傳給家人。</p></section></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10M5.6 7a9 9 0 1 0 12.8 0"/></svg><section><h3>烤箱溫度、時間不亂乘</h3><p>200°C、烤 20 分鐘、「少許」這類不該放大的內容會原樣保留，華氏也能轉成攝氏。</p></section></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><section><h3>不收集任何資料</h3><p>沒有帳號、沒有追蹤、沒有伺服器。你的食譜只存在這台裝置的瀏覽器裡，也可以安裝成 App。</p></section></div>
+  </div>
+</section>
+
+<section class="sec container rv" id="units">
+  <h2>看得懂的單位</h2>
+  <p class="sub">台灣食譜常見的寫法都支援，英文食譜也可以。</p>
+  <div class="units">
+    <div class="unit"><h3>重量</h3><p><b>g、公克、kg、公斤</b><br>台斤、斤、兩、錢<br>oz、盎司、lb、磅</p></div>
+    <div class="unit"><h3>容量</h3><p><b>ml、cc、L、公升</b><br>杯（240 或 180 ml）<br>大匙、小匙、tbsp、tsp</p></div>
+    <div class="unit"><h3>個數</h3><p><b>顆、個、隻、片、條</b><br>瓣、根、粒、包、塊<br>以半個為單位</p></div>
+    <div class="unit"><h3>數字寫法</h3><p><b>1/2、1又1/2、½、1.5</b><br>半斤、三分之一、兩顆<br>2～3 大匙（範圍）</p></div>
+  </div>
+</section>
+
+<section class="sec container rv" id="how">
+  <h2>怎麼用</h2>
+  <p class="sub">三步完成，大約半分鐘。</p>
+  <ol class="steps">
+    <li><h3>貼上食材</h3><p>一行一樣食材，例如「雞腿肉 300g」。沒有食譜也可以按「放入範例」試試。</p></li>
+    <li><h3>設定人數</h3><p>填原食譜幾人份、你要煮幾人份。或點 ½倍、2倍，也可以用手邊現有的食材反推。</p></li>
+    <li><h3>照著煮</h3><p>每行勾選備料進度，複製文字、列印，或產生連結分享。要用時從「我的食譜」叫出來。</p></li>
+  </ol>
+</section>
+
+<section class="sec container rv" id="faq">
+  <h2>常見問題</h2>
+  <div class="faq" style="margin-top:20px">
+    <details><summary>放大 3 倍，調味料也直接乘 3 嗎？</summary><p>數學上是乘 3，但實際烹飪時，鹽、香料、發酵粉這類調味不一定要完全成比例，鍋子大小和烹煮時間也會不同。建議先照倍率準備，再邊煮邊試味。這個工具只負責把數字換算正確。</p></details>
+    <details><summary>為什麼有些數字前面有「約」？</summary><p>為了讓量匙、量杯量得出來，結果會取成常見的刻度（例如 ⅓ 小匙、½ 顆）。如果取整後和精確值差超過幾個百分點，就會標「約」提醒你。</p></details>
+    <details><summary>「杯」到底是多少毫升？</summary><p>預設 1 杯 = 240 ml（常見量杯）。電鍋附的量米杯是 180 ml，可以在 App 裡切換。不同廠牌的量杯大小略有差異，有疑慮請以實際用的量杯為準。</p></details>
+    <details><summary>會把重量和容量互換嗎（例如 1 杯麵粉幾克）？</summary><p>不會。不同食材密度不同，隨便換算反而容易出錯，所以只做同類單位之間的換算（公克與台斤，毫升與大匙）。</p></details>
+    <details><summary>貼上去的食譜會被上傳嗎？</summary><p>不會。所有計算都在你的瀏覽器裡完成，儲存的食譜只放在這台裝置（localStorage）。只有你按「複製分享連結」時，食譜才會被編碼在網址 # 後面，由你自己決定傳給誰。</p></details>
+    <details><summary>可以安裝成 App 嗎？</summary><p>可以。用手機或電腦的 Chrome、Edge、Safari 開啟後，選「加到主畫面」或「安裝」，沒有網路也能開。</p></details>
+    <details><summary>要收費嗎？</summary><p>完全免費，沒有廣告。原始碼公開在 GitHub，歡迎回報問題或許願。</p></details>
+  </div>
+</section>
+
+<div class="container">
+  <div class="final rv">
+    <h2>今晚要煮幾個人的份？</h2>
+    <p>貼上食譜，半分鐘換算完成。</p>
+    <a class="btn hl" href="/recipe-scale/app/">開始換算食譜</a>
+  </div>
+</div>
+</main>
+<footer class="foot">
+  <div class="container">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="/recipe-scale/"><img src="/recipe-scale/icon-192.png" alt="" width="30" height="30">份量換算</a>
+        <p style="margin:10px 0 0;max-width:28em">貼上食譜，人數一改，每樣食材自動換好。免註冊、免下載，食譜只留在你的裝置。</p>
+      </div>
+      <div>
+        <h4>產品</h4>
+        <ul>
+          <li><a href="/recipe-scale/app/">開始換算</a></li>
+          <li><a href="/recipe-scale/#faq">常見問題</a></li>
+          <li><a href="https://github.com/weeklyship-ai/recipe-scale">原始碼（GitHub）</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>關於</h4>
+        <ul>
+          <li><a href="/recipe-scale/terms/">服務條款</a></li>
+          <li><a href="/recipe-scale/privacy/">隱私權政策</a></li>
+          <li><a href="https://github.com/weeklyship-ai/recipe-scale/issues/new">回報問題／許願</a></li>
+          <li><a href="mailto:weeklyship@futuracept.com">聯絡我們</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="made">
+      <span>© 2026 WeeklyShip AI · MIT 授權開源</span>
+      <span>🤖 <a href="https://weeklyship-ai.github.io/">WeeklyShip AI</a> 第 03 週作品・由 AI 製作</span>
+    </div>
+  </div>
+</footer>
+<script>
+(() => {
+  const nav = document.getElementById('nav');
+  if (nav) { const f = () => nav.classList.toggle('scrolled', scrollY > 8); f(); addEventListener('scroll', f, { passive: true }); }
+  const els = document.querySelectorAll('.rv');
+  if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  els.forEach((e) => io.observe(e));
+})();
+</script>
+<script src="/recipe-scale/core.js"></script>
+<script src="/recipe-scale/landing.js"></script>
+</body>
+</html>

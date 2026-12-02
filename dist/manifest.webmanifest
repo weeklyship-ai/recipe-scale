@@ -1,0 +1,18 @@
+{
+  "name": "份量換算｜食譜人數縮放",
+  "short_name": "份量換算",
+  "description": "貼上食譜，人數一改，每樣食材自動換好；支援台斤、兩、大匙、杯。免註冊、離線可用。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./app/",
+  "id": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f0",
+  "theme_color": "#1f6b4a",
+  "categories": ["food", "lifestyle", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

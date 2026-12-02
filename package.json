@@ -1,0 +1,8 @@
+{
+  "name": "recipe-scale",
+  "version": "1.0.0",
+  "description": "Recipe scaler: paste ingredients, change servings, get converted amounts (Taiwan jin/liang, tbsp, cups). Static, no signup.",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test \"test/*.test.js\"", "build": "node build.js", "serve": "node serve.js", "deploy": "node deploy.js" }
+}

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6LjjODUs/Fv6iYZMKqIiknwsG43ma43TpvDwYV3+xII='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6b4a">
+<link rel="icon" type="image/png" href="/recipe-scale/icon-192.png">
+<link rel="apple-touch-icon" href="/recipe-scale/apple-touch-icon.png">
+<link rel="manifest" href="/recipe-scale/manifest.webmanifest">
+<link rel="stylesheet" href="/recipe-scale/style.css">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('recipescale:theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>食譜換算｜份量換算</title>
+<meta name="description" content="貼上食譜，輸入人數，自動換算每樣食材的份量。">
+<link rel="canonical" href="https://weeklyship-ai.github.io/recipe-scale/app/">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="app-top">
+  <div class="container nav-in">
+    <a class="brand" href="/recipe-scale/"><img src="/recipe-scale/icon-192.png" alt="" width="28" height="28">份量換算</a>
+    <button class="btn sm install" id="install" type="button" hidden>安裝成 App</button>
+    <button class="icon-btn" id="theme" type="button" aria-label="切換深色／淺色模式" title="切換深色／淺色模式">◐</button>
+  </div>
+</header>
+
+<main id="main" class="container app-wrap">
+  <div class="col" id="editor">
+    <section class="panel" aria-labelledby="hEdit">
+      <h2 id="hEdit">貼上食材 <small>一行一樣</small></h2>
+      <label class="lbl" for="title">食譜名稱（選填）</label>
+      <input type="text" id="title" maxlength="60" placeholder="例如：蒜香奶油雞腿排" autocomplete="off">
+      <label class="lbl" for="src" style="margin-top:14px">食材清單</label>
+      <textarea id="src" spellcheck="false" maxlength="3000" placeholder="雞腿肉 300g&#10;醬油 2大匙&#10;蛋 2顆&#10;水 1又1/2杯&#10;豬肉 半斤&#10;鹽 少許"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn sm" id="sample" type="button">放入範例</button>
+        <button class="btn sm ghost" id="clear" type="button">清空</button>
+      </div>
+      <p class="hint">支援 g、kg、ml、L、杯、大匙、小匙、台斤、兩、顆、瓣…；分數可寫 1/2、1又1/2、½、半。【標題】和「少許」會原樣保留。</p>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel ctrl" aria-labelledby="hCtl">
+      <h2 id="hCtl">要煮幾人份？</h2>
+      <div class="serv">
+        <div><label class="lbl" for="orig">原食譜</label>
+          <div class="stepper"><button type="button" id="origM" aria-label="原食譜人份減一">−</button><input type="number" id="orig" min="0.5" max="1000" step="0.5" inputmode="decimal" value="2"><button type="button" id="origP" aria-label="原食譜人份加一">＋</button></div></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div><label class="lbl" for="target">我要煮</label>
+          <div class="stepper"><button type="button" id="targetM" aria-label="目標人份減一">−</button><input type="number" id="target" min="0.5" max="1000" step="0.5" inputmode="decimal" value="4"><button type="button" id="targetP" aria-label="目標人份加一">＋</button></div></div>
+      </div>
+      <div class="factor">
+        <div class="x" id="factor" aria-live="polite">×2</div>
+        <div class="scale" role="group" aria-label="快速倍率" id="quick">
+          <button type="button" data-f="0.5" aria-pressed="false">½倍</button>
+          <button type="button" data-f="2" aria-pressed="false">2倍</button>
+          <button type="button" data-f="3" aria-pressed="false">3倍</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="lbl" style="margin:0" id="unitLbl">單位</span>
+        <div class="seg" role="group" aria-labelledby="unitLbl" id="mode">
+          <button type="button" data-m="keep" aria-pressed="true">維持原單位</button>
+          <button type="button" data-m="metric" aria-pressed="false">公制</button>
+          <button type="button" data-m="tw" aria-pressed="false">台制</button>
+        </div>
+      </div>
+      <details class="more" id="anchorBox">
+        <summary>手邊食材不夠？用現有的量反推</summary>
+        <div>
+          <div class="conv" style="grid-template-columns:1.2fr 1fr auto">
+            <select id="anchorSel" aria-label="選擇食材"></select>
+            <input type="text" id="anchorVal" aria-label="手邊有多少" placeholder="例如 450g" maxlength="30" autocomplete="off">
+            <button class="btn sm" id="anchorGo" type="button">套用</button>
+          </div>
+          <p class="hint" id="anchorMsg" role="status">輸入和該行同類的單位（公克對公克、顆對顆），其他食材會跟著換算。</p>
+        </div>
+      </details>
+      <details class="more">
+        <summary>杯子容量</summary>
+        <div><div class="seg" role="group" aria-label="1 杯的容量" id="cup">
+          <button type="button" data-c="240" aria-pressed="true">1 杯 = 240 ml（量杯）</button>
+          <button type="button" data-c="180" aria-pressed="false">180 ml（量米杯）</button>
+        </div></div>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="hRes">
+      <div class="res-title"><h2 id="hRes">換算結果 <small id="resMeta"></small></h2><span class="prog" id="prog"></span></div>
+      <ul class="rlist" id="out"></ul>
+      <div class="tools no-print">
+        <button class="btn hl" id="copy" type="button">複製文字</button>
+        <button class="btn" id="share" type="button">複製分享連結</button>
+        <button class="btn" id="print" type="button">列印</button>
+        <button class="btn" id="save" type="button">儲存食譜</button>
+        <button class="btn ghost" id="wake" type="button" aria-pressed="false" hidden>保持螢幕不熄滅</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="bottom">
+    <section class="panel" aria-labelledby="hSaved">
+      <h2 id="hSaved">我的食譜 <small>存在這台裝置</small></h2>
+      <ul class="saved-list" id="saved"></ul>
+      <p class="hint" id="savedEmpty">還沒有儲存的食譜。按上方「儲存食譜」就會出現在這裡。</p>
+    </section>
+    <section class="panel" aria-labelledby="hConv">
+      <h2 id="hConv">快速換算 <small>單位對照</small></h2>
+      <div class="conv">
+        <input type="number" id="qv" min="0" step="any" inputmode="decimal" value="1" aria-label="數值">
+        <select id="qu" aria-label="單位">
+          <optgroup label="重量"><option value="g">公克 g</option><option value="kg">公斤 kg</option><option value="jin">台斤</option><option value="liang">兩</option><option value="qian">錢</option><option value="oz">盎司 oz</option><option value="lb">磅 lb</option></optgroup>
+          <optgroup label="容量"><option value="ml">毫升 ml</option><option value="l">公升 L</option><option value="cup" selected>杯</option><option value="tbsp">大匙</option><option value="tsp">小匙</option></optgroup>
+          <optgroup label="烤箱溫度"><option value="c">攝氏 °C</option><option value="f">華氏 °F</option></optgroup>
+        </select>
+      </div>
+      <div class="conv-out" id="qout" aria-live="polite"></div>
+      <p class="hint">只做同類單位的換算；重量和容量因食材密度不同，不互換。</p>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="foot" style="margin-top:56px;padding-top:28px">
+  <div class="container">
+    <div class="made" style="margin-top:0;padding-top:0;border:0">
+      <span><a href="/recipe-scale/terms/">服務條款</a>・<a href="/recipe-scale/privacy/">隱私權政策</a>・<a href="https://github.com/weeklyship-ai/recipe-scale">原始碼</a>・<a href="https://github.com/weeklyship-ai/recipe-scale/issues/new">意見回饋</a></span>
+      <span>🤖 <a href="https://weeklyship-ai.github.io/">WeeklyShip AI</a> 第 03 週作品・由 AI 製作</span>
+    </div>
+  </div>
+</footer>
+<script src="/recipe-scale/core.js"></script>
+<script src="/recipe-scale/app.js"></script>
+</body>
+</html>

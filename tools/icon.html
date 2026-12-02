@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;overflow:hidden;background:#1f6b4a}
+svg{display:block}
+</style></head><body>
+<!-- 全版（maskable 安全）：圖案在中央 60% 內。尺寸用 ?s= 指定 -->
+<svg id="i" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#1f6b4a"/>
+  <!-- 量匙 -->
+  <ellipse cx="236" cy="262" rx="74" ry="62" fill="#fffefb"/>
+  <rect x="290" y="244" width="96" height="30" rx="15" fill="#fffefb" transform="rotate(-28 290 259)"/>
+  <ellipse cx="236" cy="262" rx="50" ry="40" fill="#f6b93b"/>
+  <!-- ×2 印章 -->
+  <circle cx="352" cy="170" r="52" fill="#d93d20" stroke="#fffefb" stroke-width="10"/>
+  <text x="352" y="188" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="54" fill="#fffefb">×2</text>
+</svg>
+<script>
+const s = new URLSearchParams(location.search).get('s') || 512;
+const el = document.getElementById('i'); el.setAttribute('width', s); el.setAttribute('height', s);
+</script>
+</body></html>
