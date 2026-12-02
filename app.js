@@ -18,7 +18,7 @@
   function sane(o) {
     const base = R.sanitizeState(o);
     if (!base) return null;
-    const s = { ...base, cupMl: o && o.cupMl === 180 ? 180 : 240, anchor: null, checked: [] };
+    const s = { ...base, anchor: null, checked: [] };
     if (o && Array.isArray(o.checked)) s.checked = o.checked.filter((x) => typeof x === 'string' && x.length <= 200).slice(0, 200);
     return s;
   }
@@ -60,9 +60,12 @@
     const next = new Map();
     out.textContent = '';
     const checked = new Set(state.checked);
+    const seen = new Map();
     let items = 0; let done = 0;
     rendered.forEach((r, i) => {
-      const raw = parsed[i].raw.trim();
+      const base = parsed[i].raw.trim();
+      const nth = seen.get(base) || 0; seen.set(base, nth + 1);
+      const raw = nth ? base + '#' + nth : base;
       if (r.kind === 'blank') { out.append(el('li', 'gap')); return; }
       const li = el('li');
       if (r.kind === 'text' || (r.kind === 'fixed' && r.heading)) {
@@ -105,6 +108,7 @@
       out.append(li);
     });
     prevAmt = next;
+    if (state.text.split('\n').length > rendered.length) out.append(el('li', 'note', '（超過 ' + rendered.length + ' 行的部分未顯示）'));
     if (!items && !rendered.some((r) => r.kind !== 'blank')) {
       const e = el('li', 'empty'); const b = el('b', null, '還沒有食材'); e.append(b, document.createTextNode('在左邊貼上食材清單，或按「放入範例」。'));
       out.append(e);
@@ -150,7 +154,7 @@
       const open = el('button', 'btn sm', '開啟'); open.type = 'button';
       open.addEventListener('click', () => { state = { ...state, ...s, anchor: null, checked: [] }; syncInputs(); render(); persist(); toast('已開啟「' + (s.title || '未命名食譜') + '」'); scrollTo({ top: 0, behavior: 'smooth' }); });
       const del = el('button', 'btn sm ghost', '刪除'); del.type = 'button'; del.setAttribute('aria-label', '刪除食譜：' + (s.title || '未命名'));
-      del.addEventListener('click', () => { writeSaved(readSaved().filter((x) => x.id !== s.id)); renderSaved(); toast('已刪除'); });
+      del.addEventListener('click', () => { writeSaved(readSaved().filter((x) => x.id !== s.id)); renderSaved(); toast('已刪除'); const h = $('hSaved'); h.tabIndex = -1; h.focus(); });
       li.append(t, open, del); ul.append(li);
     }
     $('savedEmpty').hidden = list.length > 0;
@@ -181,7 +185,7 @@
     $('target').value = fmt(state.target); persist(); render();
   });
   $('mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.mode = b.dataset.m; persist(); render(); });
-  $('cup').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.cupMl = Number(b.dataset.c) === 180 ? 180 : 240; persist(); render(); });
+  $('cup').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.cupMl = Number(b.dataset.c) === 180 ? 180 : 240; state.anchor = null; persist(); render(); });
   $('sample').addEventListener('click', () => { state = { ...state, title: R.SAMPLE.title, text: R.SAMPLE.text, orig: R.SAMPLE.orig, target: 4, anchor: null, checked: [] }; syncInputs(); persist(); render(); });
   $('clear').addEventListener('click', () => { state = { ...state, title: '', text: '', anchor: null, checked: [] }; syncInputs(); persist(); render(); $('src').focus(); });
   $('anchorGo').addEventListener('click', () => {
@@ -192,7 +196,7 @@
     state.anchor = f; state.target = Math.max(0.5, Math.min(R.LIMITS.orig, +(state.orig * f).toFixed(2)));
     $('target').value = fmt(state.target);
     msg.textContent = `已換算，倍率 ×${fmt(f)}（約 ${fmt(state.target)} 人份）。`;
-    render();
+    persist(); render();
   });
   $('anchorVal').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('anchorGo').click(); });
 
@@ -201,13 +205,15 @@
     try { await navigator.clipboard.writeText(text); toast(okMsg); }
     catch (e) {
       const ta = el('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.append(ta); ta.select();
-      try { document.execCommand('copy'); toast(okMsg); } catch (e2) { toast('無法複製，請手動選取文字'); }
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      toast(ok ? okMsg : '無法複製，請手動選取文字');
       ta.remove();
     }
   }
   $('copy').addEventListener('click', () => copy(currentText(), '已複製，可以貼到筆記或訊息'));
   $('share').addEventListener('click', () => {
-    const url = location.origin + location.pathname + '#r=' + R.encodeShare({ title: state.title, text: state.text, orig: state.orig, target: state.target, mode: state.mode });
+    const url = location.origin + location.pathname + '#r=' + R.encodeShare({ title: state.title, text: state.text, orig: state.orig, target: state.target, mode: state.mode, cupMl: state.cupMl });
     copy(url, '已複製分享連結（食譜內容在網址裡，不會上傳）');
   });
   $('print').addEventListener('click', () => { document.title = (state.title || '食譜') + '｜份量換算'; print(); });
@@ -235,12 +241,15 @@
   const wakeBtn = $('wake');
   if ('wakeLock' in navigator) {
     wakeBtn.hidden = false;
-    const acquire = async () => { try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { if (wakeBtn.getAttribute('aria-pressed') !== 'true') wakeLock = null; }); } catch (e) { wakeBtn.setAttribute('aria-pressed', 'false'); toast('這個瀏覽器目前無法保持螢幕開啟'); } };
+    const setWake = (on) => { wakeBtn.setAttribute('aria-pressed', String(on)); wakeBtn.textContent = on ? '螢幕保持開啟中（再按取消）' : '保持螢幕不熄滅'; };
+    let busy = false;
+    const acquire = async () => { try { wakeLock = await navigator.wakeLock.request('screen'); return true; } catch (e) { setWake(false); toast('這個瀏覽器目前無法保持螢幕開啟'); return false; } };
     wakeBtn.addEventListener('click', async () => {
+      if (busy) return; busy = true;
       const on = wakeBtn.getAttribute('aria-pressed') !== 'true';
-      wakeBtn.setAttribute('aria-pressed', String(on));
-      wakeBtn.textContent = on ? '螢幕保持開啟中（再按取消）' : '保持螢幕不熄滅';
+      setWake(on);
       if (on) await acquire(); else { try { await wakeLock?.release(); } catch (e) { /* 忽略 */ } wakeLock = null; }
+      busy = false;
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wakeBtn.getAttribute('aria-pressed') === 'true') acquire(); });
   }
@@ -264,7 +273,7 @@
   const m = /^#r=([A-Za-z0-9_-]+)$/.exec(location.hash);
   if (m) {
     const shared = R.decodeShare(m[1]);
-    if (shared && shared.text) { state = { ...state, ...shared, anchor: null, checked: [] }; setTimeout(() => toast('已載入分享的食譜'), 400); }
+    if (shared && shared.text) { state = { ...state, ...shared, anchor: null, checked: [] }; persist(); setTimeout(() => toast('已載入分享的食譜'), 400); }
     else setTimeout(() => toast('分享連結無法讀取，已顯示你上次的內容'), 400);
     history.replaceState(null, '', location.pathname);
   }
