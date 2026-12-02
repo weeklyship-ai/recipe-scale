@@ -1,10 +1,10 @@
 // 食譜份量換算 service worker：離線支援（stale-while-revalidate）。VERSION 在 build 時替換。
-const VERSION = '8248673430';
+const VERSION = '200264b016';
 const CACHE = 'recipe-scale-' + VERSION;
 const CORE = ['./', './app/', './terms/', './privacy/', './style.css', './core.js', './app.js', './landing.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(

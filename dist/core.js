@@ -34,7 +34,6 @@
   const FRAC_CHARS = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
   const FRAC_CLASS = '[½¼¾⅓⅔⅛⅜⅝⅞]';
   const CN = { 零: 0, 〇: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
-  const CN_CLASS = '[零〇一二兩三四五六七八九十半]';
   const MAX_VALUE = 1e7;
 
   // ---------- 數字解析 ----------
@@ -52,11 +51,12 @@
     if (!s || s.length > 20) return null;
     let m;
     if (s === '半') return 0.5;
-    if ((m = s.match(/^(\d+)\s*(?:又|\s)\s*(\d+)\s*\/\s*(\d+)$/))) return frac(+m[2], +m[3], +m[1]);
+    if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s)) return parseNumber(s.replace(/,/g, ''));
+    if ((m = s.match(/^(\d+)(?:\s*又\s*|\s+and\s+|\s+)(\d+)\s*\/\s*(\d+)$/i))) return frac(+m[2], +m[3], +m[1]);
     if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) return frac(+m[1], +m[2], 0);
     if ((m = s.match(new RegExp('^(\\d+)\\s*(' + FRAC_CLASS + ')$')))) return +m[1] + FRAC_CHARS[m[2]];
     if ((m = s.match(new RegExp('^(' + FRAC_CLASS + ')$')))) return FRAC_CHARS[m[1]];
-    if (/^\d+(?:\.\d+)?$/.test(s)) { const n = parseFloat(s); return Number.isFinite(n) && n <= MAX_VALUE ? n : null; }
+    if (/^\d*\.?\d+$/.test(s)) { const n = parseFloat(s); return Number.isFinite(n) && n <= MAX_VALUE ? n : null; }
     if ((m = s.match(/^(.+?)又(.+?)分之(.+)$/))) {
       const w = parseCnInt(m[1]); const d = parseCnInt(m[2]); const n = parseCnInt(m[3]);
       return w != null && d && n != null ? w + n / d : null;
@@ -74,14 +74,19 @@
   }
 
   // ---------- 一行食材的解析 ----------
-  const NUM_RE = '(?:\\d+\\s*(?:又|\\s)\\s*\\d+\\s*/\\s*\\d+|\\d+\\s*/\\s*\\d+|\\d+(?:\\.\\d+)?\\s*' + FRAC_CLASS + '?|' + FRAC_CLASS + '|' + CN_CLASS + '+(?:又' + CN_CLASS + '+)?分之' + CN_CLASS + '+|' + CN_CLASS + '+又' + CN_CLASS + '*|' + CN_CLASS + '+)';
-  const SEP = '\\s*(?:[-~～–—]|到|至)\\s*';
+  const CNN = '(?:兩|[零〇一二三四五六七八九十半]+)'; // 「兩」只能單獨當數字，避免吃掉「三兩」的單位
+  const NUM_RE = '(?:\\d+(?:\\s*又\\s*|\\s+and\\s+|\\s+)\\d+\\s*/\\s*\\d+|\\d+\\s*/\\s*\\d+|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d*\\.\\d+\\s*' + FRAC_CLASS + '?|\\d+\\s*' + FRAC_CLASS + '?|' + FRAC_CLASS + '|' + CNN + '(?:又' + CNN + ')?分之' + CNN + '|' + CNN + '又' + CNN + '?|' + CNN + ')';
+  const SEP = '(?:\\s*(?:[-~～–—]|到|至)\\s*|\\s*to\\s+)';
   const QTY_RE = new RegExp('(' + NUM_RE + ')(?:' + SEP + '(' + NUM_RE + '))?\\s*(' + UNIT_RE + ')?(\\s*半)?', 'gi');
   const FIXED_RE = /少許|適量|適當|依喜好|隨意|些許|一小撮|一點點|\bpinch\b|\bdash\b|to taste/i;
   const MARK_RE = /^\s*(?:[-*•·●▪◦►▶]|\d+[.)、]\s+)\s*/;
 
+  // 全形數字、英文字母與「／」「．」轉半形（不動 ½ 之類的分數字元）
+  function fullToHalf(t) {
+    return t.replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/／/g, '/').replace(/．/g, '.');
+  }
   function parseLine(raw) {
-    const line = String(raw).replace(/\s+$/g, '');
+    const line = fullToHalf(String(raw)).replace(/\s+$/g, '');
     const out = { raw: line, kind: 'text', segs: [], heading: false };
     if (!line.trim()) { out.kind = 'blank'; return out; }
     if (line.length > 200) { out.segs = [{ type: 'text', text: line }]; return out; }
@@ -102,6 +107,8 @@
       const hi = c.numB ? parseNumber(c.numB) : null;
       if (lo == null || (c.numB && hi == null)) continue;
       if (/^[%％]/.test(body.slice(c.end))) continue;
+      // 前後緊鄰數字、逗號、小數點（例如「1,5」）：無法確定的寫法，整段不換算
+      if (/[\d.,]/.test(body.charAt(c.index - 1) || '') || /^[.,]\d/.test(body.slice(c.end))) continue;
       if (c.numB && hi < lo) continue;
       const unitKey = c.unitText ? LABEL_TO_KEY.get(c.unitText.toLowerCase()) : null;
       // 「兩」當數字還是單位：「兩顆」→ 2 顆；「2兩」→ 2 兩（由 NUM_RE 先吃掉「兩」再看後面單位，已涵蓋）
@@ -123,6 +130,7 @@
     let last = -1;
     for (const c of chosen.sort((a, b) => a.index - b.index)) { if (c.index >= last) { picked.push(c); last = c.end; } }
     // 中文數字不含單位（如「三層肉」）已在 chosen 之外
+    if (picked.length && FIXED_RE.test(body) && picked.every((c) => !c.unitKey)) picked.length = 0; // 「1 pinch salt」不縮放
     if (!picked.length) { out.segs = [{ type: 'text', text: body }]; if (FIXED_RE.test(body)) out.kind = 'fixed'; return out; }
     let pos = 0;
     for (const c of picked) {
@@ -136,7 +144,8 @@
     out.kind = 'item';
     return out;
   }
-  function parseRecipe(text, maxLines = 100) {
+  const MAX_LINES = 300;
+  function parseRecipe(text, maxLines = MAX_LINES) {
     return String(text).split(/\r?\n/).slice(0, maxLines).map(parseLine);
   }
 
@@ -199,7 +208,7 @@
   }
 
   // 依模式決定要用哪個單位（回傳單位 key）
-  function pickUnit(seg, G, mode) {
+  function pickUnit(seg, G, mode, opts) {
     const key = seg.key;
     const cls = seg.cls;
     const en = /^[a-z]/i.test(seg.unitText || '');
@@ -217,7 +226,7 @@
       const ml = G;
       if (mode === 'metric') return ml >= 1000 ? 'l' : 'ml';
       if (key === 'ml' || key === 'l') return ml >= 1000 ? 'l' : 'ml';
-      const cupV = key === 'cup' ? cupMl({ cupMl: 240 }) : 240;
+      const cupV = en ? 240 : cupMl(opts);
       if (key === 'tsp') return ml >= 15 ? 'tbsp' : 'tsp';
       if (key === 'tbsp') return ml >= cupV ? 'cup' : ml < 7.5 ? 'tsp' : 'tbsp';
       if (key === 'cup') return ml < 30 ? (ml < 7.5 ? 'tsp' : 'tbsp') : 'cup';
@@ -276,23 +285,25 @@
       const num = (r) => r.tiny ? '少許' : r.text;
       if (seg.hi != null) {
         const b = one(seg.hi * f);
+        if (a.tiny && b.tiny) return { text: '少許', approx: false, alt: '' };
         return { text: num(a) + '～' + num(b) + sp + label, approx: a.err > 0.06 || b.err > 0.06, alt: '' };
       }
-      return { text: a.tiny ? '少許' + sp + label : a.text + sp + label, approx: a.err > 0.06, alt: '' };
+      return { text: a.tiny ? '少許' : a.text + sp + label, approx: a.err > 0.06, alt: '' };
     }
     const baseLo = toBase(seg, seg.lo, opts) * f;
     const baseHi = seg.hi != null ? toBase(seg, seg.hi, opts) * f : null;
     const ref = baseHi != null ? baseHi : baseLo;
     // 台制的「斤兩」複合顯示（單值）
-    let key = pickUnit(seg, ref, mode);
+    let key = pickUnit(seg, ref, mode, opts);
     if (cls === 'mass' && mode === 'tw' && baseHi == null && ref >= 600) {
       const t = twWeight(ref);
       return { text: t, approx: false, alt: '約 ' + show('g', ref, opts, style).text.replace(/^(\d+)g$/, '$1 g') };
     }
-    const a = show(key, baseLo, opts, style);
-    const style2 = style;
+    let a = show(key, baseLo, opts, style);
+    // 取整後可能剛好跨過進位門檻（999g → 1000g → 1kg），用取整後的值再選一次單位
+    if (!a.tiny) { const k2 = pickUnit(seg, baseHi != null ? show(key, baseHi, opts, style).value : a.value, mode, opts); if (k2 !== key) { key = k2; a = show(key, baseLo, opts, style); } }
     if (baseHi != null) {
-      const b = show(key, baseHi, opts, style2);
+      const b = show(key, baseHi, opts, style);
       const lab = a.text.replace(/^[\d.½¼¾⅓⅔⅛⅜⅝⅞]+/, '');
       const na = a.tiny ? '少許' : a.text.slice(0, a.text.length - lab.length);
       return { text: na + '～' + b.text, approx: a.err > 0.03 || b.err > 0.03, alt: '' };
@@ -343,7 +354,9 @@
     if (!parsedLine || parsedLine.kind !== 'item') return null;
     const seg = parsedLine.segs.find((s) => s.type === 'qty' && (s.cls === 'mass' || s.cls === 'vol' || s.cls === 'count'));
     if (!seg) return null;
-    const t = parseLine(String(typed).slice(0, 60));
+    const typedStr = String(typed).slice(0, 60);
+    if (/^\s*[-−–]/.test(typedStr) || /\de\d/i.test(typedStr)) return null;
+    const t = parseLine(typedStr);
     const q = t.segs.find((s) => s.type === 'qty');
     if (!q || q.cls !== seg.cls) return null;
     const have = seg.cls === 'count' ? q.lo : toBase(q, q.lo, opts);
@@ -387,7 +400,7 @@
   }
   const LIMITS = { text: 3000, title: 60, orig: 1000 };
   function encodeShare(state) {
-    const o = { v: 1, t: String(state.title || '').slice(0, LIMITS.title), r: String(state.text || '').slice(0, LIMITS.text), a: Number(state.orig) || 1, b: Number(state.target) || 1, m: state.mode || 'keep' };
+    const o = { v: 1, t: String(state.title || '').slice(0, LIMITS.title), r: String(state.text || '').slice(0, LIMITS.text), a: Number(state.orig) || 1, b: Number(state.target) || 1, m: state.mode || 'keep', c: state.cupMl === 180 ? 180 : 240 };
     const bytes = new TextEncoder().encode(JSON.stringify(o));
     let bin = '';
     for (const b of bytes) bin += String.fromCharCode(b);
@@ -402,11 +415,12 @@
       orig: num(o.a != null ? o.a : o.orig, 1),
       target: num(o.b != null ? o.b : o.target, 1),
       mode: ['keep', 'metric', 'tw'].includes(o.m != null ? o.m : o.mode) ? (o.m != null ? o.m : o.mode) : 'keep',
+      cupMl: (o.c != null ? o.c : o.cupMl) === 180 ? 180 : 240,
     };
   }
   function decodeShare(s) {
     try {
-      if (typeof s !== 'string' || s.length > 8000 || !/^[A-Za-z0-9_-]+$/.test(s)) return null;
+      if (typeof s !== 'string' || s.length > 24576 || !/^[A-Za-z0-9_-]+$/.test(s)) return null;
       const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4);
       const bin = atob(b64);
       const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));

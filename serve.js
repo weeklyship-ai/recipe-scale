@@ -12,6 +12,7 @@ http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   if (!p.startsWith(BASE)) { res.writeHead(302, { location: BASE }); return res.end(); }
+  if (p.includes('\0')) { res.writeHead(400); return res.end(); }
   p = p.slice(BASE.length);
   if (p === '' || p.endsWith('/')) p += 'index.html';
   const file = path.join(root, p);

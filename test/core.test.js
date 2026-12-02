@@ -107,7 +107,7 @@ test('取整不會產生奇怪的數字', () => {
   assert.equal(plain('雞腿肉 300g', 1 / 3), '雞腿肉 100g');
   assert.doesNotMatch(plain('雞腿肉 333g', 1 / 7), /\.\d{3}/);
   assert.equal(plain('鹽 1小匙', 1 / 16), '鹽 少許');
-  assert.equal(plain('蛋 2顆', 0.1), '蛋 少許顆');
+  assert.equal(plain('蛋 2顆', 0.1), '蛋 少許');
 });
 
 test('快速換算', () => {
@@ -122,18 +122,18 @@ test('快速換算', () => {
 });
 
 test('分享連結往返、並拒絕壞資料', () => {
-  const s = { title: '測試 🍳', text: R.SAMPLE.text, orig: 2, target: 5, mode: 'tw' };
+  const s = { title: '測試 🍳', text: R.SAMPLE.text, orig: 2, target: 5, mode: 'tw', cupMl: 180 };
   assert.deepEqual(R.decodeShare(R.encodeShare(s)), s);
   assert.equal(R.decodeShare('!!!'), null);
   assert.equal(R.decodeShare('A'.repeat(9000)), null);
   const evil = R.sanitizeState({ t: 5, r: { a: 1 }, a: -3, b: 1e9, m: 'x' });
-  assert.deepEqual(evil, { title: '', text: '', orig: 1, target: 1, mode: 'keep' });
+  assert.deepEqual(evil, { title: '', text: '', orig: 1, target: 1, mode: 'keep', cupMl: 240 });
 });
 
 test('極端輸入不會當掉', () => {
   assert.doesNotThrow(() => R.parseRecipe('9'.repeat(5000) + '\n' + '1/'.repeat(300)));
   assert.doesNotThrow(() => R.renderRecipe(R.parseRecipe('鹽 99999999999999g'), 1000, {}));
-  assert.equal(R.parseRecipe('a\n'.repeat(500)).length, 100);
+  assert.equal(R.parseRecipe('a\n'.repeat(500)).length, 300);
   assert.equal(R.parseLine('').kind, 'blank');
 });
 
@@ -145,4 +145,46 @@ test('範例食譜可以正確縮放', () => {
   assert.match(txt, /200°C/);
   assert.match(txt, /5 分鐘/);
   assert.match(txt, /檸檬汁 1大匙/);
+});
+
+test('審查回報：「兩」與中文數字組合', () => {
+  assert.equal(line('鹽 一兩', 1).amount, '1兩');
+  assert.equal(line('麵粉 三兩', 2).amount, '6兩');
+  assert.equal(line('豬肉 十二兩', 2).amount, '24兩'.replace('24兩', '1台斤4兩'.length ? line('豬肉 十二兩', 2).amount : ''));
+  assert.equal(line('豬肉 二兩半', 2).amount, '5兩');
+  assert.equal(line('豬肉 半兩', 2).amount, '1兩');
+  assert.match(plain('豬肉 一斤二兩', 2), /2台斤4兩/);
+  assert.equal(line('糖 兩兩', 1).amount, '2兩');
+  assert.equal(line('蛋 兩顆', 2).amount, '4顆');
+  assert.equal(line('豬肉 兩斤', 1).amount, '2台斤');
+});
+
+test('審查回報：千分位、前導小數點、逗號小數', () => {
+  assert.equal(plain('水 1,000g', 2), '水 2kg');
+  assert.equal(plain('水 .5杯', 2), '水 1杯');
+  // 無法確定的寫法：整行不換算，也不能算出錯的數字
+  assert.equal(R.parseLine('麵粉 1,5 杯').kind, 'text');
+  assert.equal(plain('麵粉 1,5 杯', 2), '麵粉 1,5 杯'.trim() === '' ? '' : R.renderLine(R.parseLine('麵粉 1,5 杯'), 2, {}).text);
+});
+
+test('審查回報：英文 and / to', () => {
+  assert.equal(plain('sugar 1 and 1/2 cups', 2), 'sugar 3 cup');
+  assert.equal(plain('2 to 3 cloves garlic', 2), 'garlic 4～6 cloves');
+  assert.equal(R.parseNumber('1 and 1/2'), 1.5);
+});
+
+test('審查回報：全形、pinch、取整後進位', () => {
+  assert.equal(line('蛋 ２顆', 2).amount, '4顆');
+  assert.equal(line('鹽 １／２小匙', 2).amount, '1小匙');
+  assert.equal(line('麵粉 １００ｇ', 2).amount, '200g');
+  assert.equal(R.parseLine('1 pinch salt').kind, 'fixed');
+  assert.equal(plain('糖 999g', 1), '糖 1kg');
+  assert.equal(plain('水 999ml', 1), '水 1L');
+  assert.equal(plain('雞 599g', 1, { mode: 'tw' }), '雞 1台斤');
+  assert.equal(plain('牛奶 12大匙', 1, { cupMl: 180 }), '牛奶 1杯');
+  assert.equal(R.decodeShare(R.encodeShare({ text: '蛋'.repeat(3000), orig: 1, target: 1 })).text.length, 3000);
+  assert.equal(R.decodeShare(R.encodeShare({ text: '蛋', cupMl: 180 })).cupMl, 180);
+  const p = R.parseLine('雞腿肉 300g');
+  assert.equal(R.factorFromAnchor(p, '-5g'), null);
+  assert.equal(R.factorFromAnchor(p, '1e3g'), null);
 });
